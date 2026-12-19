@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Read This If You Can GUI</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="titlebar" style="--wails-draggable:drag">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none">
+        <defs>
+          <linearGradient id="bmBg" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#1b2030"/><stop offset="1" stop-color="#0f1219"/></linearGradient>
+          <linearGradient id="bmGlyph" x1="3" y1="3" x2="21" y2="21"><stop stop-color="#4fd1ff"/><stop offset="1" stop-color="#5b6cff"/></linearGradient>
+        </defs>
+        <rect x="0.5" y="0.5" width="23" height="23" rx="6.5" fill="url(#bmBg)" stroke="rgba(255,255,255,0.07)"/>
+        <g fill="none" stroke="url(#bmGlyph)" stroke-width="1.8" stroke-linecap="round"><path d="M6 8h12M6 12h9M6 16h11"/></g>
+      </svg>
+      <span class="brand-name">Read This If You Can GUI</span>
+      <button class="brand-version" id="versione" type="button" style="--wails-draggable:no-drag" title="Informazioni e licenze">0.2.1</button>
+      <span class="modello" id="modello" title="Modello in uso: si aggiorna mentre l'addestramento procede">modello…</span>
+    </div>
+    <div class="titlebar-actions" style="--wails-draggable:no-drag">
+      <button class="btn" id="btn-pensa" aria-pressed="false" title="🧠 Correzione col lessico: le parole lette male vengono corrette per somiglianza e contesto. IBAN, codici, importi, e-mail e indirizzi web non si toccano mai.">
+        <span class="cervello">🧠</span> Correzione: spenta
+      </button>
+      <button class="btn primary" id="btn-salva-tutti" title="Scegli una cartella: ci salva ogni file letto (i PDF come PDF ricercabili; per le immagini chiede cosa salvare)">
+        <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+        Salva tutti
+      </button>
+    </div>
+  </header>
+
+  <main class="lavoro">
+    <section class="pannello sinistra" style="--wails-drop-target:drop">
+      <div class="pannello-testa">
+        <div class="titolo">File <span class="conta" id="conta">0</span></div>
+        <div class="azioni">
+          <button class="btn small" id="btn-aggiungi" title="Aggiungi PDF o immagini (puoi anche trascinarli qui, anche cartelle intere)">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Aggiungi</button>
+          <button class="btn small" id="btn-tutti" title="Leggi tutti i file non ancora letti, uno dopo l'altro">
+            <svg viewBox="0 0 24 24" class="pieno"><path d="M7 5l12 7-12 7z"/></svg>Tutti</button>
+          <button class="btn small danger-ghost" id="btn-svuota" title="Togli tutti i file dall'elenco (i file sul disco non si toccano)">
+            <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Svuota</button>
+        </div>
+      </div>
+      <div class="elenco" id="elenco"></div>
+      <div class="vuoto" id="vuoto">
+        <svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/></svg>
+        <div>Trascina qui PDF, immagini o cartelle</div>
+        <div class="piccolo">oppure premi Aggiungi</div>
+      </div>
+    </section>
+
+    <section class="pannello destra">
+      <div class="pannello-testa">
+        <div class="titolo" id="titolo-testo">Testo letto</div>
+        <div class="azioni">
+          <span class="nota" id="nota"></span>
+          <button class="btn small" id="btn-copia" disabled title="Copia tutto il testo negli appunti">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copia</button>
+          <button class="btn small primary" id="btn-salva" disabled title="Tiene le correzioni (⌘S). Se il PDF era già esportato, lo riscrive.">
+            <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Salva</button>
+        </div>
+      </div>
+      <div class="editor" id="editor">
+        <pre class="numeri" id="numeri" aria-hidden="true">1</pre>
+        <textarea id="testo" wrap="off" spellcheck="false" disabled placeholder="Scegli un file a sinistra e premi ▶"></textarea>
+      </div>
+      <div class="piede" id="piede"></div>
+    </section>
+  </main>
+
+  <!-- licenze: gruppi chiusi di serie, una riga per componente, testo intero a richiesta -->
+  <div class="modal-overlay" id="dlg-licenze" hidden>
+    <div class="modal licenze-modal">
+      <h2 id="lic-titolo">Licenze</h2>
+      <p class="lic-nota" id="lic-nota"></p>
+      <div class="lic-elenco" id="lic-elenco"></div>
+      <div id="lic-lettura" hidden>
+        <button class="btn small" id="lic-indietro" type="button">← Indietro</button>
+        <h3 id="lic-voce"></h3>
+        <pre class="lic-testo" id="lic-testo"></pre>
+      </div>
+      <div class="modal-actions"><button class="btn primary" id="lic-chiudi" type="button">Chiudi</button></div>
+    </div>
+  </div>
+
+  <!-- cosa salvare di un'immagine -->
+  <div class="modal-overlay" id="dlg-cosa" hidden>
+    <div class="modal">
+      <h2>Cosa vuoi salvare?</h2>
+      <p class="lic-nota">Per le immagini. I PDF si risalvano sempre come PDF ricercabili.</p>
+      <div class="modal-actions">
+        <button class="btn" data-cosa="" type="button">Annulla</button>
+        <button class="btn" data-cosa="txt" type="button">Solo testo</button>
+        <button class="btn" data-cosa="pdf" type="button">Solo PDF</button>
+        <button class="btn primary" data-cosa="entrambi" type="button">PDF e testo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="avviso" id="avviso" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

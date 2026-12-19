@@ -1,0 +1,10 @@
+# Wails crea queste cartelle dentro il sorgente: scripts/build.sh toglie build/,
+# frontend/wailsjs resta per go vet e go test. Non devono mai finire in un commit.
+build/
+frontend/wailsjs/
+*.log
+.DS_Store
+
+# Binari lasciati da "go build" nella root del modulo
+/ReadThisIfYouCanGUI
+/motore-rtiyc/

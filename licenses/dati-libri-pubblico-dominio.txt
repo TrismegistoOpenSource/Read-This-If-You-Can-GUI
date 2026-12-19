@@ -1,0 +1,5 @@
+Libri di pubblico dominio usati per addestrare il modello e per il lessico:
+- PleIAs Italian-PD e German-PD (testi in pubblico dominio).
+- Project Gutenberg, libri in italiano, inglese, francese, spagnolo e tedesco (pubblico dominio).
+- Internet Archive: 26 libri a stampa del 1830–1883, righe usate per la rifinitura (pubblico dominio).
+Nessun testo di questi libri è dentro il programma: solo il modello addestrato e il conteggio delle parole.

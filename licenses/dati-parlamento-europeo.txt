@@ -1,0 +1,3 @@
+© Unione europea – Fonte: Parlamento europeo
+Europarl v7 (resoconti delle sedute, italiano e inglese), usato per addestrare il modello e per il lessico.
+Riutilizzo consentito citando la fonte (avviso legale del Parlamento europeo, decisione 2011/833/UE).
