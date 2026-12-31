@@ -22,7 +22,7 @@ import (
 	wr "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-const versione = "0.2.1"
+const versione = "0.3.0"
 
 //go:embed all:frontend/ui
 var assets embed.FS
@@ -54,15 +54,15 @@ func menuMac(app *App) *menu.Menu {
 	}
 	m := menu.NewMenu()
 	m.Append(menu.SubMenu("Read This If You Can GUI", menu.NewMenuFromItems(
-		menu.Text("Informazioni su Read This If You Can GUI e licenze…", nil, func(_ *menu.CallbackData) {
+		menu.Text(app.testoUI("Informazioni su Read This If You Can GUI e licenze…", "About Read This If You Can GUI and licenses…", "Acerca de Read This If You Can GUI y licencias…"), nil, func(_ *menu.CallbackData) {
 			if app.ctx != nil {
 				wr.EventsEmit(app.ctx, "apri-licenze")
 			}
 		}),
 		menu.Separator(),
-		menu.Text("Nascondi Read This If You Can GUI", keys.CmdOrCtrl("h"), func(_ *menu.CallbackData) { wr.Hide(app.ctx) }),
+		menu.Text(app.testoUI("Nascondi Read This If You Can GUI", "Hide Read This If You Can GUI", "Ocultar Read This If You Can GUI"), keys.CmdOrCtrl("h"), func(_ *menu.CallbackData) { wr.Hide(app.ctx) }),
 		menu.Separator(),
-		menu.Text("Esci da Read This If You Can GUI", keys.CmdOrCtrl("q"), func(_ *menu.CallbackData) { wr.Quit(app.ctx) }),
+		menu.Text(app.testoUI("Esci da Read This If You Can GUI", "Quit Read This If You Can GUI", "Salir de Read This If You Can GUI"), keys.CmdOrCtrl("q"), func(_ *menu.CallbackData) { wr.Quit(app.ctx) }),
 	)))
 	m.Append(menu.EditMenu())
 	return m
@@ -79,7 +79,7 @@ func main() {
 		MinWidth:         860,
 		MinHeight:        520,
 		AssetServer:      &assetserver.Options{Assets: assets},
-		BackgroundColour: &options.RGBA{R: 14, G: 16, B: 22, A: 255},
+		BackgroundColour: &options.RGBA{R: 23, G: 25, B: 28, A: 255},
 		OnStartup:        app.startup,
 		DragAndDrop:      &options.DragAndDrop{EnableFileDrop: true, DisableWebViewDrop: true},
 		Bind:             []interface{}{app},

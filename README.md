@@ -22,6 +22,9 @@
   <a href="#license">License</a>
 </p>
 
+<img src="docs/images/window.jpg" width="100%" alt="Read This If You Can GUI window">
+<p align="center"><sub>A file read, English interface, dark theme.</sub></p>
+
 ## Features
 
 | | |
@@ -31,8 +34,9 @@
 | **Your choice for images** | Save the searchable PDF, the text (`.txt`), or both. The image is never recompressed or turned to grayscale. |
 | **Read, copy, correct** | The recognized text opens in a window: copy it or fix it by hand, then save again what you had exported. |
 | **Never overwrites** | The original file is never written over. |
+| **Three languages, two themes** | Italian, English and Spanish; light and dark. |
 
-The header shows the version of the model in use (for example "model rtiyc 0.1.0"); it is stored inside the model file.
+The footer shows the version of the model in use (for example "model rtiyc 0.1.0"); it is stored inside the model file.
 
 ## Under the hood
 

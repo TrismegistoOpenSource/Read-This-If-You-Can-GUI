@@ -25,8 +25,7 @@
 # Prima di --commit il Mac ricontrolla le questioni aperte (regole del workspace, "Test
 # e build"). Il push non lo fa il Mac: --commit stampa il comando, il Mac lo
 # dà all'utente in chat e l'utente lo lancia (regole del workspace, "Git: mai pubblicare
-# di iniziativa"). Il push del tag avvia .github/workflows/build.yml: build
-# sui runner e release, un solo run.
+# di iniziativa"). Niente CI: la release la fa STRUMENTI-CLAUDE/rilascia-locale.sh.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -41,6 +40,18 @@ B=../build
 AUTORE_NOME="TrismegistoOpenSource"
 AUTORE_MAIL="TrismegistoOpenSource@users.noreply.github.com"
 errori=0
+messaggio() {
+  echo "$NOME $VERSIONE"
+  if [ -s CHANGELOG.md ]; then
+    corpo="$(awk -v v="## [$VERSIONE]" 'index($0, v) == 1 { f = 1; next } /^## \[/ || /^\[[^]]+\]: / { f = 0 } f' CHANGELOG.md \
+      | sed -e :a -e '/^[[:space:]]*$/{$d;N;ba' -e '}' | sed '/./,$!d')"
+    [ -z "$corpo" ] || { echo; echo "$corpo"; }
+  fi
+  if [ -n "${COAUTORI:-}" ]; then
+    echo
+    while IFS= read -r c; do [ -z "$c" ] || echo "Co-authored-by: $c"; done <<< "$COAUTORI"
+  fi
+}
 no() { echo "NO     $*"; errori=1; }
 sha() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 
@@ -121,10 +132,10 @@ case "$MODO" in
     fi
     if [ "$BASE" = amend ]; then
       git -c user.name="$AUTORE_NOME" -c user.email="$AUTORE_MAIL" \
-        commit -q --amend --reset-author -m "$NOME $VERSIONE"
+        commit -q --amend --reset-author -m "$(messaggio)"
     else
       git -c user.name="$AUTORE_NOME" -c user.email="$AUTORE_MAIL" \
-        commit -q -m "$NOME $VERSIONE"
+        commit -q -m "$(messaggio)"
     fi
     git tag -f "$TAG" >/dev/null
     [ -z "$(git status --porcelain)" ] || { echo "NO     dopo il commit restano modifiche"; exit 1; }

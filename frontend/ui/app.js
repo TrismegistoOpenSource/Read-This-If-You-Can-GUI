@@ -18,17 +18,19 @@ const ICONE = {
 
 function avviso(msg, errore) {
   const a = $('avviso');
-  a.textContent = msg;
+  $('avviso-testo').textContent = errore ? `${tr('erroreOperazione')}: ${msg}` : msg;
+  $('avviso-copia').hidden = !errore;
+  $('avviso-copia').onclick = () => go().Copia(String(msg));
   a.className = 'avviso' + (errore ? ' errore' : '');
   a.hidden = false;
   clearTimeout(avviso.t);
-  avviso.t = setTimeout(() => { a.hidden = true; }, errore ? 8000 : 3500);
+  avviso.t = setTimeout(() => { a.hidden = true; }, errore ? 12000 : 3500);
 }
 
-async function prova(fn) {
+async function prova(fn, successo = null) {
   try {
     const m = await fn();
-    if (m) avviso(m);
+    if (m) avviso(successo ? tr(successo) : m);
   } catch (e) {
     avviso(String(e), true);
   }
@@ -40,15 +42,17 @@ function classePallino(s) {
 
 function descrizione(v) {
   if (v.stato === 'fatto') {
-    let s = `fatto · ${v.fatte} pag. · ${v.righe} righe · ${v.secondi.toFixed(1)} s`;
-    if (v.lingue) s += ' · lingua ' + v.lingue;
-    if (v.modificato) s += ' · corretto';
-    if (v.esportato) s += ' · esportato';
+    let s = `${tr('fatto')} · ${v.fatte} ${tr(v.fatte === 1 ? 'pagina' : 'pagine')} · ${v.righe} ${tr(v.righe === 1 ? 'riga' : 'righe')} · ${v.secondi.toFixed(1)} s`;
+    if (v.lingue) s += ' · ' + tr('linguaFile') + ' ' + v.lingue;
+    if (v.modificato) s += ' · ' + tr('modificato');
+    if (v.esportato) s += ' · ' + tr('esportato');
     return s;
   }
-  if (v.stato === 'in lettura') return v.messaggio ? `lettura: ${v.messaggio}` : 'lettura…';
-  if (v.stato === 'errore') return 'errore: ' + v.messaggio;
-  return v.stato;
+  if (v.stato === 'in lettura') {
+    const p = /^pagina (\d+) di (\d+)$/.exec(v.messaggio || '');
+    return p ? `${tr('pagina')} ${p[1]} ${tr('di')} ${p[2]}` : tr('in lettura');
+  }
+  return tr(v.stato);
 }
 
 function rendiElenco() {
@@ -61,14 +65,14 @@ function rendiElenco() {
     d.className = 'voce' + (v.id === scelta ? ' scelta' : '');
     d.title = v.percorso;
     const occupato = v.stato === 'in lettura' || v.stato === 'in coda';
-    const bozza = bozze.has(v.id) ? ' · modifiche non salvate' : '';
+    const bozza = bozze.has(v.id) ? ' · ' + tr('bozza') : '';
     d.innerHTML = `
       <div class="nome"></div>
       <div class="tasti">
-        <button class="ico play" title="Leggi (OCR)" ${occupato ? 'disabled' : ''}>${ICONE.play}</button>
-        <button class="ico stop" title="Ferma" ${occupato ? '' : 'disabled'}>${ICONE.stop}</button>
-        <button class="ico" title="Esporta: un PDF come PDF ricercabile; un'immagine come PDF, testo o entrambi" ${v.stato === 'fatto' ? '' : 'disabled'}>${ICONE.esporta}</button>
-        <button class="ico" title="Togli dall'elenco">${ICONE.togli}</button>
+        <button class="ico play" title="${tr('leggi')}" aria-label="${tr('leggi')}" ${occupato ? 'disabled' : ''}>${ICONE.play}</button>
+        <button class="ico stop" title="${tr('ferma')}" aria-label="${tr('ferma')}" ${occupato ? '' : 'disabled'}>${ICONE.stop}</button>
+        <button class="ico" title="${tr('esporta')}" aria-label="${tr('esporta')}" ${v.stato === 'fatto' ? '' : 'disabled'}>${ICONE.esporta}</button>
+        <button class="ico" title="${tr('togli')}" aria-label="${tr('togli')}">${ICONE.togli}</button>
       </div>
       <div class="stato"><span class="pallino ${classePallino(v.stato)}"></span><span class="desc"></span></div>`;
     d.querySelector('.nome').textContent = v.nome;
@@ -83,7 +87,10 @@ function rendiElenco() {
       if (scelta === v.id) { scelta = 0; mostra(); }
       go().Togli(v.id);
     };
+    d.tabIndex = 0;
+    d.setAttribute('aria-label', v.nome + ' — ' + descrizione(v));
     d.onclick = () => scegli(v.id);
+    d.onkeydown = (e) => { if (e.target === d && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); scegli(v.id); } };
     el.appendChild(d);
   }
 }
@@ -103,12 +110,21 @@ function chiediCosa() {
 
 async function esporta(id) {
   if (bozze.has(id)) {
-    avviso('Prima salva le correzioni (Salva), poi esporta.', true);
+    avviso(tr('salvaPrima'));
     return;
   }
   const v = voci.find((x) => x.id === id);
   const cosa = v && eImmagine(v) ? await chiediCosa() : 'pdf';
   if (cosa) await prova(() => go().Esporta(id, cosa));
+}
+
+function chiediConferma() {
+  return new Promise((ok) => {
+    const fine = (v) => { $('dlg-conferma').hidden = true; ok(v); };
+    $('conf-si').onclick = () => fine(true);
+    $('conf-no').onclick = () => fine(false);
+    $('dlg-conferma').hidden = false;
+  });
 }
 
 function numeri() {
@@ -126,17 +142,17 @@ function aggiornaPulsanti() {
   $('btn-salva').disabled = !(pronto && bozze.has(scelta));
   $('btn-copia').disabled = !(pronto && $('testo').value.length > 0);
   $('btn-salva-tutti').disabled = !voci.some((x) => x.stato === 'fatto');
-  $('nota').textContent = bozze.has(scelta) ? 'modificato' : '';
+  $('nota').textContent = bozze.has(scelta) ? tr('modificato') : '';
 }
 
 async function mostra() {
   const v = voci.find((x) => x.id === scelta);
   const t = $('testo');
   if (!v) {
-    $('titolo-testo').textContent = 'Testo letto';
+    $('titolo-testo').textContent = tr('testoLetto');
     t.value = '';
-    t.placeholder = 'Scegli un file a sinistra e premi ▶';
-    $('piede').textContent = '';
+    t.placeholder = tr('scegli');
+    $('piede').textContent = ''; $('piede').title = '';
   } else {
     $('titolo-testo').textContent = v.nome;
     if (bozze.has(v.id)) {
@@ -149,7 +165,8 @@ async function mostra() {
     } else {
       t.value = '';
     }
-    t.placeholder = v.stato === 'fatto' ? '(nessun testo trovato)' : (v.stato === 'errore' ? 'Errore: ' + v.messaggio : 'Premi ▶ per leggere questo file');
+    t.placeholder = v.stato === 'fatto' ? tr('noTesto') : (v.stato === 'errore' ? tr('erroreLettura') : tr('avvia'));
+    if (v.stato === 'errore') avviso(v.messaggio, true);
     aggiornaPiede(v);
   }
   t.scrollTop = 0;
@@ -159,8 +176,8 @@ async function mostra() {
 
 function aggiornaPiede(v) {
   if (!v) return;
-  const righe = $('testo').value ? $('testo').value.split('\n').length : 0;
-  $('piede').textContent = `${descrizione(v)} — ${righe} righe nel testo — ${v.percorso}`;
+  $('piede').textContent = `${descrizione(v)} — ${v.percorso}`;
+  $('piede').title = v.percorso;
 }
 
 function scegli(id) {
@@ -186,7 +203,12 @@ async function salva() {
 }
 
 function aggiornaModello() {
-  go().InfoModello().then((s) => { $('modello').textContent = s; });
+  go().InfoModello().then((s) => {
+    const m = /^modello rtiyc (.+)$/.exec(s);
+    const passo = /^modello senza versione \(passo (\d+)\)$/.exec(s);
+    $('modello').textContent = m ? `${tr('modello')} rtiyc ${m[1]}` : passo ? `${tr('modelloSenzaVer')} (${tr('passo')} ${passo[1]})` : tr('modelloNonDisp');
+    $('modello').title = s;
+  });
 }
 
 // ---- licenze: clic sul numero di versione o menù «Informazioni» su Mac; testi dentro il programma ----
@@ -200,16 +222,16 @@ function disegnaLicenze() {
     const aperto = licenze.aperti.has(i);
     const t = document.createElement('button'); t.type = 'button'; t.className = 'lic-testa';
     const fr = document.createElement('span'); fr.className = 'freccia'; fr.textContent = aperto ? '▼' : '▶';
-    const ti = document.createElement('span'); ti.textContent = g.titolo;
+    const ti = document.createElement('span'); ti.textContent = tr(g.titolo);
     const n = document.createElement('span'); n.className = 'conta'; n.textContent = g.voci.length;
     t.append(fr, ti, n);
     t.onclick = () => { if (aperto) licenze.aperti.delete(i); else licenze.aperti.add(i); disegnaLicenze(); };
     gr.append(t);
     if (aperto) g.voci.forEach((v) => {
-      const r = document.createElement('div'); r.className = 'lic-riga'; r.title = v.come || '';
+      const r = document.createElement('div'); r.className = 'lic-riga'; if (linguaUI === 'it') r.title = v.come || '';
       const nome = document.createElement('span'); nome.className = 'nome'; nome.textContent = v.nome;
       const tipo = document.createElement('span'); tipo.className = 'tipo'; tipo.textContent = v.licenza;
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = 'Leggi';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = tr('leggi');
       b.onclick = () => leggiLicenza(v);
       r.append(nome, tipo, b); gr.append(r);
     });
@@ -228,10 +250,9 @@ async function leggiLicenza(v) {
 async function apriLicenze() {
   try {
     licenze.catalogo = await go().Licenze();
-    $('lic-titolo').textContent = 'Read This If You Can GUI ' + licenze.catalogo.versione + ' · Licenze';
+    $('lic-titolo').textContent = 'Read This If You Can GUI ' + licenze.catalogo.versione + ' · ' + tr('licenze');
     $('lic-nota').textContent = licenze.catalogo.raccolta
-      ? 'I testi di licenza di tutto ciò che sta dentro il programma e dei dati del modello. Apri un gruppo; «Leggi» mostra il testo intero. Non serve la rete.'
-      : 'Copia compilata a mano senza la raccolta delle licenze: ne mostra solo una parte.';
+      ? tr('licInfo') : tr('licParziali');
     $('lic-nota').hidden = false; $('lic-elenco').hidden = false; $('lic-lettura').hidden = true;
     disegnaLicenze();
     $('dlg-licenze').hidden = false;
@@ -239,11 +260,18 @@ async function apriLicenze() {
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
+  traduciUI();
+  $('titolo-testo').textContent = tr('testoLetto');
+  $('testo').placeholder = tr('scegli');
+  $('tema').onclick = () => { temaUI = document.documentElement.dataset.tema === 'scuro' ? 'chiaro' : 'scuro'; salvaPref('tema', temaUI); applicaTema(); traduciUI(); };
+  mediaTema.addEventListener('change', traduciUI);
+  $('lingua').onchange = async () => { linguaUI = $('lingua').value; salvaPref('lingua', linguaUI); await go().ImpostaLingua(linguaUI); traduciUI(); rendiElenco(); mostra(); aggiornaModello(); };
   $('versione').onclick = apriLicenze;
   $('lic-indietro').onclick = () => { $('lic-lettura').hidden = true; $('lic-elenco').hidden = false; $('lic-nota').hidden = false; };
   $('lic-chiudi').onclick = () => { $('dlg-licenze').hidden = true; };
   window.runtime.EventsOn('apri-licenze', apriLicenze);
-  $('versione').textContent = await go().Versione();
+  await go().ImpostaLingua(linguaUI);
+  $('versione').textContent = 'v' + await go().Versione();
   voci = await go().Elenco();
   rendiElenco();
   aggiornaPulsanti();
@@ -268,8 +296,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (n > 0 && !scelta) { voci = await go().Elenco(); scegli(voci[voci.length - n].id); }
   };
   $('btn-tutti').onclick = () => go().AvviaTutti();
-  $('btn-svuota').onclick = () => {
-    if (bozze.size > 0 && !confirm('Ci sono correzioni non salvate. Svuotare lo stesso?')) return;
+  $('btn-svuota').onclick = async () => {
+    if (bozze.size > 0 && !await chiediConferma()) return;
     bozze.clear(); salvati.clear(); scelta = 0; mostra();
     go().Svuota();
   };
@@ -279,12 +307,13 @@ window.addEventListener('DOMContentLoaded', async () => {
     const si = b.getAttribute('aria-pressed') !== 'true';
     const m = await go().ImpostaPensa(si);
     b.setAttribute('aria-pressed', si ? 'true' : 'false');
-    b.innerHTML = '<span class="cervello">🧠</span> Correzione: ' + (si ? 'accesa' : 'spenta');
-    avviso(m, si && m.startsWith('lessico non'));
+    const errore = si && !m.startsWith('correzione col lessico accesa');
+    if (errore) { await go().ImpostaPensa(false); b.setAttribute('aria-pressed','false'); }
+    avviso(errore ? m : tr(si ? 'correzioneOn' : 'correzioneOff'), errore);
   };
-  $('btn-copia').onclick = () => prova(async () => { await go().Copia($('testo').value); return 'testo copiato'; });
+  $('btn-copia').onclick = () => prova(async () => { await go().Copia($('testo').value); return 'ok'; }, 'copiaFatto');
   $('btn-salva-tutti').onclick = () => {
-    if (bozze.size > 0) { avviso('Ci sono correzioni non salvate: salvale prima.', true); return; }
+    if (bozze.size > 0) { avviso(tr('salvaPrima')); return; }
     const immagini = voci.some((v) => v.stato === 'fatto' && eImmagine(v));
     (immagini ? chiediCosa() : Promise.resolve('pdf')).then((cosa) => { if (cosa) prova(() => go().SalvaTutti(cosa)); });
   };

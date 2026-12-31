@@ -1,6 +1,6 @@
 module readthisgui
 
-go 1.26.10
+go 1.27.3
 
 require github.com/wailsapp/wails/v2 v2.17.1
 

@@ -77,7 +77,8 @@ type VoceVista struct {
 }
 
 type App struct {
-	pensa  bool // 🧠: correzione delle parole col lessico
+	pensa  bool   // correzione delle parole col lessico
+	lingua string // lingua dell’interfaccia, protetta da mu
 	ctx    context.Context
 	mu     sync.Mutex
 	voci   []*voce
@@ -195,8 +196,8 @@ func (a *App) AggiungiPercorsi(percorsi []string) int {
 // Aggiungi apre la finestra di scelta dei file.
 func (a *App) Aggiungi() int {
 	p, err := runtime.OpenMultipleFilesDialog(a.ctx, runtime.OpenDialogOptions{
-		Title:   "Scegli PDF o immagini",
-		Filters: []runtime.FileFilter{{DisplayName: "PDF e immagini", Pattern: "*.pdf;*.png;*.jpg;*.jpeg;*.gif"}},
+		Title:   a.testoUI("Scegli PDF o immagini", "Choose PDFs or images", "Elegir PDF o imágenes"),
+		Filters: []runtime.FileFilter{{DisplayName: a.testoUI("PDF e immagini", "PDFs and images", "PDF e imágenes"), Pattern: "*.pdf;*.png;*.jpg;*.jpeg;*.gif"}},
 	})
 	if err != nil || len(p) == 0 {
 		return 0
@@ -507,7 +508,7 @@ func (a *App) SalvaTesto(id int, testo string) (string, error) {
 	v.modificato = true
 	pdfDest, txtDest := v.esportato, v.esportoTxt
 	a.mu.Unlock()
-	msg := "correzioni salvate"
+	msg := a.testoUI("Correzioni salvate", "Corrections saved", "Correcciones guardadas")
 	if pdfDest != "" || txtDest != "" {
 		if err := a.scrivi(id, pdfDest, txtDest, true); err != nil {
 			return "", err
@@ -518,7 +519,7 @@ func (a *App) SalvaTesto(id int, testo string) (string, error) {
 				nomi = append(nomi, filepath.Base(d))
 			}
 		}
-		msg = "correzioni salvate e " + strings.Join(nomi, ", ") + " riscritto"
+		msg = a.testoUI("Correzioni salvate: ", "Corrections saved: ", "Correcciones guardadas: ") + strings.Join(nomi, ", ")
 	}
 	a.avvisa()
 	return msg, nil
@@ -645,11 +646,11 @@ func (a *App) Esporta(id int, cosa string) (string, error) {
 	}
 	base := strings.TrimSuffix(filepath.Base(src), filepath.Ext(src))
 	def := nomeLibero(filepath.Dir(src), base)
-	est, titolo := ".pdf", "Salva il PDF ricercabile"
+	est, titolo := ".pdf", a.testoUI("Salva il PDF ricercabile", "Save searchable PDF", "Guardar PDF con búsqueda")
 	if cosa == salvaTesto {
-		est, titolo = ".txt", "Salva il testo"
+		est, titolo = ".txt", a.testoUI("Salva il testo", "Save text", "Guardar texto")
 	} else if cosa == salvaTutti {
-		titolo = "Salva il PDF ricercabile (il testo va accanto)"
+		titolo = a.testoUI("Salva il PDF ricercabile (il testo va accanto)", "Save searchable PDF (text saved alongside)", "Guardar PDF con búsqueda (texto guardado junto al PDF)")
 	}
 	dest, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
 		Title:            titolo,
@@ -678,7 +679,7 @@ func (a *App) Esporta(id int, cosa string) (string, error) {
 			nomi = append(nomi, filepath.Base(d))
 		}
 	}
-	return "salvato " + strings.Join(nomi, " e "), nil
+	return a.testoUI("Salvato: ", "Saved: ", "Guardado: ") + strings.Join(nomi, ", "), nil
 }
 
 // SalvaTutti chiede una cartella e ci scrive tutti i file letti (mai sopra file esistenti): i PDF come PDF,
@@ -697,7 +698,7 @@ func (a *App) SalvaTutti(cosa string) (string, error) {
 	if len(ids) == 0 {
 		return "", errors.New("nessun file letto da salvare")
 	}
-	dir, err := runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Cartella dove salvare", CanCreateDirectories: true})
+	dir, err := runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: a.testoUI("Cartella dove salvare", "Destination folder", "Carpeta de destino"), CanCreateDirectories: true})
 	if err != nil || dir == "" {
 		return "", nil
 	}
@@ -715,7 +716,7 @@ func (a *App) SalvaTutti(cosa string) (string, error) {
 		ok++
 	}
 	a.avvisa()
-	msg := fmt.Sprintf("%d file salvati in %s", ok, dir)
+	msg := fmt.Sprintf(a.testoUI("%d file salvati in %s", "%d files saved to %s", "%d archivos guardados en %s"), ok, dir)
 	if len(falliti) > 0 {
 		return msg, fmt.Errorf("%s; non salvati: %s", msg, strings.Join(falliti, "; "))
 	}
